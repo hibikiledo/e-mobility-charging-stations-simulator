@@ -10,6 +10,7 @@ export interface ConnectorStatus {
   availability: AvailabilityType
   bootStatus?: ConnectorStatusEnum
   chargingProfiles?: ChargingProfile[]
+  connectorId?: number
   energyActiveImportRegisterValue?: number // In Wh
   idTagAuthorized?: boolean
   idTagLocalAuthorized?: boolean

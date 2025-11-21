@@ -36,8 +36,14 @@ export const buildEvsesStatus = (
 ): (EvseStatusConfiguration | EvseStatusWorkerType)[] => {
   // eslint-disable-next-line array-callback-return
   return [...chargingStation.evses.values()].map(evseStatus => {
-    const connectorsStatus = [...evseStatus.connectors.values()].map(
-      ({ transactionSetInterval, ...connectorStatus }) => connectorStatus
+    const connectorsStatus = [...evseStatus.connectors.entries()].map(
+      ([connectorId, connectorStatus]) => {
+        const { transactionSetInterval, ...connectorStatusWithoutInterval } = connectorStatus
+        return {
+          ...connectorStatusWithoutInterval,
+          connectorId,
+        }
+      }
     )
     let status: EvseStatusConfiguration
     switch (outputFormat) {

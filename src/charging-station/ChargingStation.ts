@@ -439,6 +439,13 @@ export class ChargingStation extends EventEmitter {
           return evseStatus.connectors.get(connectorId)
         }
       }
+      for (const evseStatus of this.evses.values()) {
+        for (const connectorStatus of evseStatus.connectors.values()) {
+          if (connectorStatus.connectorId === connectorId) {
+            return connectorStatus
+          }
+        }
+      }
       return undefined
     }
     return this.connectors.get(connectorId)
@@ -1698,15 +1705,20 @@ export class ChargingStation extends EventEmitter {
       for (const [evseId, evseStatusConfiguration] of configuration.evsesStatus.entries()) {
         const evseStatus = clone<EvseStatusConfiguration>(evseStatusConfiguration)
         delete evseStatus.connectorsStatus
+        const connectorsWithStatus = evseStatusConfiguration.connectorsStatus ?? []
+        const connectorsMapEntries: [number, ConnectorStatus][] = connectorsWithStatus.map(
+          (connectorStatus, index) => {
+            const connectorStatusClone = clone<ConnectorStatus>(connectorStatus)
+            const { connectorId, ...connectorStatusWithoutId } = connectorStatusClone
+            const connectorIdentifier = connectorId ?? index
+            const connectorStatusPrepared = prepareConnectorStatus(connectorStatusWithoutId)
+            connectorStatusPrepared.connectorId = connectorIdentifier
+            return [connectorIdentifier, connectorStatusPrepared]
+          }
+        )
         this.evses.set(evseId, {
           ...(evseStatus as EvseStatus),
-          connectors: new Map<number, ConnectorStatus>(
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-            evseStatusConfiguration.connectorsStatus!.map((connectorStatus, connectorId) => [
-              connectorId,
-              prepareConnectorStatus(connectorStatus),
-            ])
-          ),
+          connectors: new Map<number, ConnectorStatus>(connectorsMapEntries),
         })
       }
     } else if (configuration.evsesStatus != null && configuration.connectorsStatus != null) {
